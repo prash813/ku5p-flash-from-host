@@ -1,0 +1,55 @@
+/*
+ * Device tree fragment for the host (ZU7EV, PetaLinux).
+ *
+ * Merge these entries into
+ *   project-spec/meta-user/recipes-bsp/device-tree/files/system-user.dtsi
+ *
+ * Status: compiled with dtc against stand-in nodes for the labels. Not built
+ * in PetaLinux and not booted.
+ */
+
+/*
+ * 1. Debug Bridge (From AXI to JTAG) as a UIO device.
+ *
+ * PetaLinux generates the node from the XSA and labels it with the IP cell
+ * name, debug_bridge_0. Check the label and the reg size (0x10000) in
+ *   components/plnx_workspace/device-tree/device-tree/pl.dtsi
+ *
+ * The UIO driver binds to "generic-uio" only when the kernel command line
+ * contains
+ *   uio_pdrv_genirq.of_id=generic-uio
+ * Add it with: petalinux-config -> DTG Settings -> Kernel Bootargs
+ * (turn off "generate boot args automatically", keep the existing arguments
+ * and append the one above).
+ */
+&debug_bridge_0 {
+	compatible = "generic-uio";
+};
+
+/*
+ * 2. JTAG output enable (1-bit AXI GPIO, cell axi_gpio_ku5p_oe).
+ *
+ * Nothing to add. PetaLinux generates the node, and the gpio-xilinx driver
+ * creates a GPIO chip whose label is "<base address>.gpio". Put that label in
+ * OE_CHIP_LABEL in /etc/ku5p-flash.conf.
+ */
+
+/*
+ * 3. GPIO expander: TCA9555 at I2C address 0x27.
+ *
+ * The host device tree already describes this expander, so this node stays
+ * disabled. The script finds the chip by its label ("*-0027") and does not
+ * need the bus number. The example below is only a fallback: replace i2c1
+ * with the real bus, or put the node under the multiplexer channel, then
+ * remove the #if 0 / #endif lines.
+ */
+#if 0
+&i2c1 {
+	ku5p_ctrl_gpio: gpio@27 {
+		compatible = "ti,tca9555";
+		reg = <0x27>;
+		gpio-controller;
+		#gpio-cells = <2>;
+	};
+};
+#endif
